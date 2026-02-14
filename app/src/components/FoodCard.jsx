@@ -1,0 +1,65 @@
+import { useTranslation } from 'react-i18next';
+import { getCategoryEmoji } from '../hooks/useMenu';
+import { useState } from 'react';
+
+export default function FoodCard({ item }) {
+    const { t, i18n } = useTranslation();
+    const name = i18n.language === 'ta' ? item.name_ta : item.name_en;
+    const soldOut = !item.is_available;
+    const [imgError, setImgError] = useState(false);
+
+    return (
+        <div
+            className={`relative bg-[var(--color-surface)] rounded-[32px] overflow-hidden
+                   shadow-sm hover:shadow-xl transition-all duration-300 fade-in
+                   ${soldOut ? 'grayscale opacity-70' : 'hover:-translate-y-1 active:scale-[0.98]'}`}
+        >
+            {/* Image Hero */}
+            <div className="relative w-full aspect-square bg-gradient-to-br from-[var(--color-bg)] to-white
+                      flex items-center justify-center overflow-hidden">
+                {item.image_url && !imgError ? (
+                    <img
+                        src={item.image_url}
+                        alt={name}
+                        loading="lazy"
+                        onError={() => setImgError(true)}
+                        className="w-full h-full object-cover transition-opacity duration-300"
+                    />
+                ) : (
+                    <span className="text-7xl drop-shadow-lg select-none" role="img" aria-label={name}>
+                        {getCategoryEmoji(item.category)}
+                    </span>
+                )}
+
+                {/* Price Badge */}
+                <div className={`absolute top-3 right-3 px-3 py-1.5 rounded-full text-sm font-bold shadow-lg
+                        ${soldOut
+                        ? 'bg-gray-400 text-white'
+                        : 'bg-[var(--color-primary)] text-white shadow-[var(--color-primary)]/30'}`}>
+                    ₹{item.price}
+                </div>
+
+                {/* Sold Out Badge */}
+                {soldOut && (
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[2px]">
+                        <span className="bg-red-500 text-white px-5 py-2 rounded-full text-sm font-bold
+                             shadow-lg -rotate-12 tracking-wide">
+                            {t('soldOut')}
+                        </span>
+                    </div>
+                )}
+            </div>
+
+            {/* Info */}
+            <div className="p-4 pb-5">
+                <h2 className="text-base font-semibold text-[var(--color-text-primary)] leading-snug
+                        line-clamp-2 min-h-[2.5em]">
+                    {name}
+                </h2>
+                <p className="text-xs text-[var(--color-text-secondary)] mt-1 capitalize">
+                    {t(`categories.${item.category}`)}
+                </p>
+            </div>
+        </div>
+    );
+}

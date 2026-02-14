@@ -1,0 +1,39 @@
+# Dependencies
+app/node_modules/
+
+# Build output
+app/dist/
+dist/
+
+# Data files
+*.csv
+*.xlsx
+*.xls
+data.*
+
+# Documentation & design files
+prd.md
+designdoc.md
+techstack.md
+todo.md
+FIREBASE_SETUP.md
+
+# Scripts with credentials
+app/scripts/seedMenu.js
+app/scripts/importCsv.js
+app/scripts/inspectXlsx.js
+
+# Firebase
+.firebase/
+
+# IDE
+.vscode/
+.idea/
+
+# OS files
+Thumbs.db
+.DS_Store
+
+# Logs
+*.log
+npm-debug.log*

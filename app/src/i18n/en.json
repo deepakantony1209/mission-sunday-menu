@@ -1,0 +1,46 @@
+{
+    "appTitle": "Mission Sunday Menu",
+    "churchName": "Our Lady of Fatima Church, Gandhipuram",
+    "categories": {
+        "all": "All",
+        "starters": "Starters",
+        "main_course": "Main Course",
+        "desserts": "Desserts",
+        "beverages": "Beverages",
+        "juice": "Juice"
+    },
+    "soldOut": "Sold Out",
+    "available": "Available",
+    "price": "₹{{price}}",
+    "noItems": "No items found",
+    "noItemsDesc": "There are no items in this category right now.",
+    "offline": "You are offline. Showing cached data.",
+    "loading": "Loading menu...",
+    "admin": {
+        "login": "Admin Login",
+        "email": "Email",
+        "password": "Password",
+        "signIn": "Sign In",
+        "signOut": "Sign Out",
+        "dashboard": "Dashboard",
+        "addItem": "Add Item",
+        "editItem": "Edit Item",
+        "deleteItem": "Delete Item",
+        "itemName_en": "Name (English)",
+        "itemName_ta": "Name (Tamil)",
+        "category": "Category",
+        "displayOrder": "Display Order",
+        "confirm": "Confirm",
+        "cancel": "Cancel",
+        "confirmToggle": "Are you sure you want to mark this item as {{status}}?",
+        "confirmDelete": "Are you sure you want to delete \"{{name}}\"?",
+        "confirmPrice": "Update price of \"{{name}}\" to ₹{{price}}?",
+        "loginError": "Invalid email or password",
+        "saveSuccess": "Changes saved successfully",
+        "backToMenu": "Back to Menu"
+    },
+    "nav": {
+        "menu": "Menu",
+        "admin": "Admin"
+    }
+}
