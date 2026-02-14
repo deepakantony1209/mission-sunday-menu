@@ -6,7 +6,10 @@ export default function FoodCard({ item }) {
     const { t, i18n } = useTranslation();
     const name = i18n.language === 'ta' ? item.name_ta : item.name_en;
     const soldOut = !item.is_available;
+    const [imgLoaded, setImgLoaded] = useState(false);
     const [imgError, setImgError] = useState(false);
+
+    const hasImage = item.image_url && !imgError;
 
     return (
         <div
@@ -14,32 +17,43 @@ export default function FoodCard({ item }) {
                    shadow-sm hover:shadow-xl transition-all duration-300 fade-in
                    ${soldOut ? 'grayscale opacity-70' : 'hover:-translate-y-1 active:scale-[0.98]'}`}
         >
-            {/* Image Hero */}
+            {/* Image Container — fixed 1:1 aspect ratio for uniformity */}
             <div className="relative w-full aspect-square bg-gradient-to-br from-[var(--color-bg)] to-white
                       flex items-center justify-center overflow-hidden">
-                {item.image_url && !imgError ? (
-                    <img
-                        src={item.image_url}
-                        alt={name}
-                        loading="lazy"
-                        onError={() => setImgError(true)}
-                        className="w-full h-full object-cover transition-opacity duration-300"
-                    />
+
+                {hasImage ? (
+                    <>
+                        {/* Shimmer placeholder while loading */}
+                        {!imgLoaded && (
+                            <div className="absolute inset-0 skeleton" />
+                        )}
+                        <img
+                            src={item.image_url}
+                            alt={name}
+                            loading="lazy"
+                            onLoad={() => setImgLoaded(true)}
+                            onError={() => setImgError(true)}
+                            className={`w-full h-full object-cover transition-opacity duration-300
+                         ${imgLoaded ? 'opacity-100' : 'opacity-0'}`}
+                        />
+                    </>
                 ) : (
+                    /* Emoji fallback */
                     <span className="text-7xl drop-shadow-lg select-none" role="img" aria-label={name}>
                         {getCategoryEmoji(item.category)}
                     </span>
                 )}
 
                 {/* Price Badge */}
-                <div className={`absolute top-3 right-3 px-3 py-1.5 rounded-full text-sm font-bold shadow-lg
+                <div className={`absolute top-3 right-3 px-3 py-1.5 rounded-full text-sm font-bold
+                        shadow-lg backdrop-blur-sm
                         ${soldOut
-                        ? 'bg-gray-400 text-white'
-                        : 'bg-[var(--color-primary)] text-white shadow-[var(--color-primary)]/30'}`}>
+                        ? 'bg-gray-400/90 text-white'
+                        : 'bg-[var(--color-primary)]/90 text-white shadow-[var(--color-primary)]/30'}`}>
                     ₹{item.price}
                 </div>
 
-                {/* Sold Out Badge */}
+                {/* Sold Out Overlay */}
                 {soldOut && (
                     <div className="absolute inset-0 flex items-center justify-center bg-black/30 backdrop-blur-[2px]">
                         <span className="bg-red-500 text-white px-5 py-2 rounded-full text-sm font-bold
