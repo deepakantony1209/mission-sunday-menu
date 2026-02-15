@@ -21,6 +21,7 @@ const EMPTY_FORM = {
     category: 'starters',
     price: '',
     display_order: '',
+    image_url: '',
 };
 
 export default function AdminDashboard() {
@@ -30,6 +31,8 @@ export default function AdminDashboard() {
     const navigate = useNavigate();
 
     const [showAddForm, setShowAddForm] = useState(false);
+    const [isEditing, setIsEditing] = useState(false);
+    const [editingId, setEditingId] = useState(null);
     const [form, setForm] = useState(EMPTY_FORM);
     const [editingPrice, setEditingPrice] = useState(null);
     const [tempPrice, setTempPrice] = useState('');
@@ -85,25 +88,56 @@ export default function AdminDashboard() {
         );
     };
 
-    const handleAddItem = (e) => {
+    const handleSaveItem = (e) => {
         e.preventDefault();
-        const newItem = {
+        const itemData = {
             name_en: form.name_en.trim(),
             name_ta: form.name_ta.trim(),
             category: form.category,
             price: parseFloat(form.price),
             display_order: parseInt(form.display_order) || 0,
+            image_url: form.image_url ? form.image_url.trim() : '',
             is_available: true,
         };
-        openModal(
-            t('admin.addItem'),
-            `Add "${newItem.name_en}" (₹${newItem.price})?`,
-            async () => {
-                await addDoc(collection(db, 'mission_menu'), newItem);
-                setForm(EMPTY_FORM);
-                setShowAddForm(false);
-            }
-        );
+
+        if (isEditing && editingId) {
+            openModal(
+                'Edit Item',
+                `Update "${itemData.name_en}"?`,
+                async () => {
+                    await updateDoc(doc(db, 'mission_menu', editingId), itemData);
+                    setForm(EMPTY_FORM);
+                    setShowAddForm(false);
+                    setIsEditing(false);
+                    setEditingId(null);
+                }
+            );
+        } else {
+            openModal(
+                t('admin.addItem'),
+                `Add "${itemData.name_en}" (₹${itemData.price})?`,
+                async () => {
+                    await addDoc(collection(db, 'mission_menu'), itemData);
+                    setForm(EMPTY_FORM);
+                    setShowAddForm(false);
+                }
+            );
+        }
+    };
+
+    const handleEditClick = (item) => {
+        setForm({
+            name_en: item.name_en,
+            name_ta: item.name_ta,
+            category: item.category,
+            price: item.price,
+            display_order: item.display_order,
+            image_url: item.image_url || '',
+        });
+        setEditingId(item.id);
+        setIsEditing(true);
+        setShowAddForm(true);
+        window.scrollTo({ top: 0, behavior: 'smooth' });
     };
 
     const handleLogout = async () => {
@@ -146,22 +180,38 @@ export default function AdminDashboard() {
             </div>
 
             <div className="max-w-[600px] mx-auto px-5">
-                {/* Add Button */}
+                {/* Add/Edit Button */}
                 <button
-                    onClick={() => setShowAddForm(!showAddForm)}
+                    onClick={() => {
+                        setShowAddForm(!showAddForm);
+                        setForm(EMPTY_FORM);
+                        setIsEditing(false);
+                    }}
                     className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-[var(--color-primary)] to-[var(--color-secondary)]
                      text-white font-bold text-base shadow-lg shadow-[var(--color-primary)]/30
                      hover:shadow-xl transition-all duration-200 flex items-center justify-center gap-2
                      min-h-[52px] mb-4 cursor-pointer"
                 >
-                    {showAddForm ? <X size={18} /> : <Plus size={18} />}
-                    {showAddForm ? t('admin.cancel') : t('admin.addItem')}
+                    {showAddForm && !isEditing ? <X size={18} /> : <Plus size={18} />}
+                    {showAddForm && !isEditing ? t('admin.cancel') : t('admin.addItem')}
                 </button>
 
-                {/* Add Form */}
+                {/* Add/Edit Form */}
                 {showAddForm && (
-                    <form onSubmit={handleAddItem}
-                        className="bg-white rounded-3xl p-5 shadow-sm mb-4 fade-in space-y-3">
+                    <form onSubmit={handleSaveItem}
+                        className="bg-white rounded-3xl p-5 shadow-sm mb-4 fade-in space-y-3 relative">
+
+                        {isEditing && (
+                            <button type="button" onClick={() => { setShowAddForm(false); setForm(EMPTY_FORM); setIsEditing(false); }}
+                                className="absolute top-4 right-4 text-gray-400 hover:text-gray-600">
+                                <X size={20} />
+                            </button>
+                        )}
+
+                        <h3 className="text-lg font-bold text-[var(--color-text-primary)] mb-2">
+                            {isEditing ? 'Edit Item' : t('admin.addItem')}
+                        </h3>
+
                         <input
                             value={form.name_en}
                             onChange={(e) => setForm({ ...form, name_en: e.target.value })}
@@ -178,6 +228,16 @@ export default function AdminDashboard() {
                             className="w-full px-4 py-3 rounded-2xl bg-[var(--color-bg)] text-base
                          focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
                         />
+
+                        {/* Image URL Input */}
+                        <input
+                            value={form.image_url || ''}
+                            onChange={(e) => setForm({ ...form, image_url: e.target.value })}
+                            placeholder="Image URL (optional)"
+                            className="w-full px-4 py-3 rounded-2xl bg-[var(--color-bg)] text-base
+                         focus:outline-none focus:ring-2 focus:ring-[var(--color-primary)]/30"
+                        />
+
                         <div className="flex gap-3">
                             <select
                                 value={form.category}
@@ -217,7 +277,7 @@ export default function AdminDashboard() {
                          gap-2 min-h-[52px] cursor-pointer"
                         >
                             <Save size={18} />
-                            {t('admin.addItem')}
+                            {isEditing ? 'Update Item' : t('admin.addItem')}
                         </button>
                     </form>
                 )}
@@ -228,49 +288,37 @@ export default function AdminDashboard() {
                         <div key={item.id}
                             className={`bg-white rounded-3xl p-4 shadow-sm fade-in flex items-center gap-3
                             ${!item.is_available ? 'opacity-60' : ''}`}>
-                            {/* Emoji */}
-                            <div className="w-12 h-12 rounded-2xl bg-[var(--color-bg)] flex items-center justify-center
-                              text-2xl shrink-0">
-                                {getCategoryEmoji(item.category)}
+                            {/* Image/Emoji Preview */}
+                            <div className="w-16 h-16 rounded-2xl bg-[var(--color-bg)] flex items-center justify-center shrink-0 overflow-hidden relative">
+                                {item.image_url ? (
+                                    <img src={item.image_url} alt="" className="w-full h-full object-cover" />
+                                ) : (
+                                    <span className="text-3xl">{getCategoryEmoji(item.category)}</span>
+                                )}
                             </div>
 
                             {/* Info */}
-                            <div className="flex-1 min-w-0">
+                            <div className="flex-1 min-w-0 pointer-events-none">
                                 <h3 className="font-semibold text-[var(--color-text-primary)] text-sm truncate">
                                     {item.name_en}
                                 </h3>
                                 <p className="text-xs text-[var(--color-text-secondary)] truncate">{item.name_ta}</p>
-
-                                {/* Price - inline edit */}
-                                {editingPrice === item.id ? (
-                                    <div className="flex items-center gap-1.5 mt-1">
-                                        <span className="text-sm font-bold text-[var(--color-primary)]">₹</span>
-                                        <input
-                                            type="number"
-                                            value={tempPrice}
-                                            onChange={(e) => setTempPrice(e.target.value)}
-                                            className="w-16 px-2 py-1 rounded-lg bg-[var(--color-bg)] text-sm font-bold
-                                 text-[var(--color-primary)] focus:outline-none"
-                                            autoFocus
-                                        />
-                                        <button onClick={() => handlePriceSave(item)}
-                                            className="text-[var(--color-primary)] cursor-pointer"><Save size={14} /></button>
-                                        <button onClick={() => { setEditingPrice(null); setTempPrice(''); }}
-                                            className="text-[var(--color-text-secondary)] cursor-pointer"><X size={14} /></button>
-                                    </div>
-                                ) : (
-                                    <button
-                                        onClick={() => { setEditingPrice(item.id); setTempPrice(String(item.price)); }}
-                                        className="text-sm font-bold text-[var(--color-primary)] mt-0.5 cursor-pointer
-                               hover:underline"
-                                    >
-                                        ₹{item.price}
-                                    </button>
-                                )}
+                                <div className="text-sm font-bold text-[var(--color-primary)] mt-0.5">
+                                    ₹{item.price}
+                                </div>
                             </div>
 
                             {/* Actions */}
                             <div className="flex items-center gap-1.5 shrink-0">
+                                {/* Edit Button */}
+                                <button
+                                    onClick={() => handleEditClick(item)}
+                                    className="p-2.5 rounded-2xl bg-blue-50 text-blue-500 hover:bg-blue-100
+                                        transition-colors min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
+                                >
+                                    <Save size={18} />
+                                </button>
+
                                 {/* Toggle availability */}
                                 <button
                                     onClick={() => handleToggleAvailability(item)}
